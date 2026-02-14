@@ -1,58 +1,39 @@
-import express from "express";
-import {
-    getAllStudents,
-    getAllProfs,
-    getAllAdmins,
-    getAllCourses,
-    getUserById,
-    getCourseById,
-    createNewUser,
-    createNewCourse,
-    authenticateUser,
-    removeUser,
-    removeCourse,
-    getGrade,
-    getCourseRating,
-    assignGrade,
-    rateCourse,
-    registerForCourse,
-    unregisterCourse,
-}  from "../controller/functions.js";
+/**
+ * @deprecated This file is replaced by the new modular structure.
+ * Please use routes in the routes/ directory instead.
+ */
 
+import express from 'express';
+
+// Redirect old routes to new API structure
 const router = express.Router();
 
-router.get("/user/student", getAllStudents);
+// Map old routes to new structure
+const mapOldRoute = (oldPath, newPath) => {
+    router.all(oldPath, (req, res, next) => {
+        // Add /api/v1 prefix and redirect
+        const newUrl = req.originalUrl.replace(oldPath, `/api/v1${newPath}`);
+        res.redirect(301, newUrl);
+    });
+};
 
-router.get("/user/professor", getAllProfs);
+// Map old user routes
+mapOldRoute('/user/student', '/users/students');
+mapOldRoute('/user/professor', '/users/professors');
+mapOldRoute('/user/admin', '/users/admins');
+mapOldRoute('/user/:user_id', '/users/:user_id');
 
-router.get("/user/admin", getAllAdmins);
+// Map old course routes
+mapOldRoute('/courses', '/courses');
+mapOldRoute('/courses/:course_id', '/courses/:course_id');
 
-router.get("/courses", getAllCourses);
+// Map old student routes
+mapOldRoute('/student/grade/:user_id', '/students/:user_id/grades');
+mapOldRoute('/student/rating', '/students/ratings');
+mapOldRoute('/student/course', '/students/courses');
 
-router.get("/user/:user_id", getUserById);
-
-router.get("/courses/:course_id", getCourseById);
-
-router.put("/user", createNewUser);
-
-router.put("/courses", createNewCourse);
-
-router.post("/authenticate/user", authenticateUser);
-
-router.delete("/courses/:course_id", removeCourse);
-
-router.delete("/user/:user_id", removeUser);
-
-router.get("/student/grade/:user_id", getGrade);
-
-router.patch("/student/grade", assignGrade);
-
-router.get("/courses/:course_id", getCourseRating);
-
-router.patch("/student/rating", rateCourse);
-
-router.put("/student/course", registerForCourse);
-
-router.delete("/student/course", unregisterCourse);
+router.post('/authenticate/user', (req, res, next) => {
+    res.redirect(301, '/api/v1/auth/login');
+});
 
 export default router;

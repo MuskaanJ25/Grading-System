@@ -1,5 +1,5 @@
 import { Sequelize } from "sequelize";
-import db from "./routes/connections.js";
+import db from "./connections.js";
 
 const { DataTypes } = Sequelize;
 
