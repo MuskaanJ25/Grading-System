@@ -1,87 +1,20 @@
-import { Sequelize, where } from "sequelize";
-import jwt from "jsonwebtoken";
-import {} from 'dotenv/config'
-import jwt_decode from 'jwt-decode';
+/**
+ * @deprecated This file is replaced by the modular controller/service structure.
+ * Please use controllers in the controllers/ directory instead.
+ * 
+ * Legacy functions are exported for backward compatibility only.
+ */
 
-import {
-    Users,
-    Student_Acads,
-    Courses,
-} from "../classes.js";
+import jwt from 'jsonwebtoken';
+import { userService } from './services/user.service.js';
+import { courseService } from './services/course.service.js';
+import { studentService } from './services/student.service.js';
 
-const decode = (token) => {
-    var decoded = jwt_decode(token);
-    return decoded;
-}
-
-const getUserId = async (req) => {
-    const token = req.headers["authorization"];
-    const user_id = await decode(token).user_id;
-    return user_id;
-}
-
-const isAdmin = async (req) => {
-    const token = req.headers["authorization"];
-    const user_id = await decode(token).user_id;
-    console.log(user_id);
-
-    const user = await Users.findAll({
-        where: {
-            user_id: user_id,
-        }
-    });
-    if(user.role == "Admin"){
-        return true;
-    }
-    return false;
-};
-
-const isStudent = async (req) => {
-    const token = req.headers["authorization"];
-    const user_id = await decode(token).user_id;
-    console.log(user_id);
-
-    const user = await Users.findAll({
-        where: {
-            user_id: user_id,
-        }
-    });
-    if(user.role == "Student"){
-        return true;
-    }
-    return false;
-};
-
-const isProfessor = async (req) => {
-    const token = req.headers["authorization"];
-    const user_id = await decode(token).user_id;
-    console.log(user_id);
-
-    const user = await Users.findAll({
-        where: {
-            user_id: user_id,
-        }
-    });
-    if(user.role == "Professor"){
-        return true;
-    }
-    return false;
-};
-
+// Legacy function exports for backward compatibility
 export const getAllStudents = async (req, res) => {
     try {
-        if(isAdmin(req)) {
-            const students = await Users.findAll({
-            where: {
-                role: 'Student',
-            }
-            });
-                res.status(200).json(students);
-                console.log("calling GET api");
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
+        const students = await userService.getAllStudents();
+        res.status(200).json(students);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -89,17 +22,8 @@ export const getAllStudents = async (req, res) => {
 
 export const getAllProfs = async (req, res) => {
     try {
-        if(isAdmin(req)) {
-            const profs = await Users.findAll({
-            where: {
-                role: 'Professor',
-            }
-            });
-            res.status(200).json(profs);
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
+        const profs = await userService.getAllProfs();
+        res.status(200).json(profs);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -107,17 +31,8 @@ export const getAllProfs = async (req, res) => {
 
 export const getAllAdmins = async (req, res) => {
     try {
-        if(isAdmin(req)){
-            const admins = await Users.findAll({
-            where: {
-                role: 'Admin',
-            }
-            });
-            res.status(200).json(admins);
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
+        const admins = await userService.getAllAdmins();
+        res.status(200).json(admins);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -125,7 +40,7 @@ export const getAllAdmins = async (req, res) => {
 
 export const getAllCourses = async (req, res) => {
     try {
-        const courses = await Courses.findAll();
+        const courses = await courseService.getAllCourses();
         res.status(200).json(courses);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -133,106 +48,138 @@ export const getAllCourses = async (req, res) => {
 };
 
 export const getUserById = async (req, res) => {
-    console.log(JSON.stringify(req.params));
     try {
-        if(isAdmin(req)){
-            const user = await Users.findAll({
-            where: {
-                user_id: req.params.user_id,
-            },
-            });
-            res.status(200).json(user[0]);
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
-    }   catch (error) {
-        res.json({ message: error.message });
+        const user = await userService.getUserById(parseInt(req.params.user_id));
+        res.status(200).json(user);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 };
 
 export const getCourseById = async (req, res) => {
-    console.log(JSON.stringify(req.params));
     try {
-        const courses = await Courses.findAll({
-        where: {
-            course_id: req.params.course_id,
-        },
-        });
-        res.status(200).json(courses[0]);
-    }   catch (error) {
-        res.json({ message: error.message });
+        const course = await courseService.getCourseById(req.params.course_id);
+        res.status(200).json(course);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 };
 
 export const createNewUser = async (req, res) => {
     try {
-        if(isAdmin(req)){
-            await Users.create({
-                role: req.body.role,
-                user_name: req.body.user_name,
-                pswd: req.body.pswd,
-                user_id: null
-            });
-            res.status(200).json({ message: "User Created" });
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
+        const user = await userService.createUser(req.body);
+        res.status(200).json({ message: "User Created" });
     } catch (error) {
-        res.json({ message: error.message });
+        res.status(500).json({ message: error.message });
     }
 };
 
 export const createNewCourse = async (req, res) => {
     try {
-        if(isAdmin(req)){
-            await Courses.create(req.body);
-            res.status(200).json({
-                message: "Course Added",
-            });
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
+        const course = await courseService.createCourse(req.body);
+        res.status(200).json({ message: "Course Added" });
     } catch (error) {
-        res.json({ message: error.message });
+        res.status(500).json({ message: error.message });
     }
 };
 
 export const authenticateUser = async (req, res) => {
-  try {
-    const pswd = await Users.findAll({
-      where: {
-        user_id: req.body.user_id,
-      },
-    });
-    
-    if (pswd[0].pswd === req.body.pswd) {
-        const user = { used_id: pswd[0].user_id };
-        const accessToken = jwt.sign(user, process.env.ACCESS_SECRET);
-        res.status(200).json({ accessToken: accessToken});
-    } else {
-      res.status(200).json("wrong password!");
+    try {
+        const user = await userService.authenticateUser(req.body.user_id, req.body.pswd);
+        const accessToken = jwt.sign(
+            { user_id: user.user_id, role: user.role },
+            process.env.ACCESS_SECRET
+        );
+        res.status(200).json({ accessToken });
+    } catch (error) {
+        res.status(200).json(error.message.includes('password') ? "wrong password!" : error.message);
     }
-  } catch (error) {
-    res.json({ message: error.message });
-  }
 };
 
-const auth_token = (req, res,next) => {
+export const removeUser = async (req, res) => {
+    try {
+        await userService.removeUser(parseInt(req.params.user_id));
+        res.status(200).json({ message: "User Removed!" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const removeCourse = async (req, res) => {
+    try {
+        await courseService.removeCourse(req.params.course_id);
+        res.status(200).json({ message: "Course Removed" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const getGrade = async (req, res) => {
+    try {
+        const grades = await studentService.getGrades(parseInt(req.params.user_id));
+        res.status(200).json(grades);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const getCourseRating = async (req, res) => {
+    try {
+        const rating = await courseService.getCourseRating(req.params.course_id);
+        res.status(200).json(rating);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const assignGrade = async (req, res) => {
+    try {
+        await studentService.assignGrade(req.body.user_id, req.body.course_id, req.body.grade);
+        res.status(200).json({ message: "Course Graded!" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const rateCourse = async (req, res) => {
+    try {
+        await studentService.rateCourse(req.body.user_id, req.body.course_id, req.body.course_rating);
+        res.status(200).json({ message: "Course Rated!" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const registerForCourse = async (req, res) => {
+    try {
+        await studentService.registerCourse(req.body.user_id, req.body.course_id);
+        res.status(200).json({ message: "Course Registered" });
+    } catch (error) {
+        res.status(200).json({ message: error.message });
+    }
+};
+
+export const unregisterCourse = async (req, res) => {
+    try {
+        await studentService.unregisterCourse(req.body.user_id, req.body.course_id);
+        res.status(200).json({ message: "Course Unregistered!" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// Legacy auth middleware
+export const auth_token = (req, res, next) => {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
-    if(token == null){
-        res.status(401).json({
-            message: "No token!!"
-        });
+    
+    if (!token) {
+        return res.status(401).json({ message: "No token!!" });
     }
+    
     jwt.verify(token, process.env.ACCESS_SECRET, (err, user) => {
-        if(err) {
-            return res.status(403).json({
-                message: "invalid token!!"
-            });
+        if (err) {
+            return res.status(403).json({ message: "invalid token!!" });
         }
         req.user = user;
         next();
@@ -240,204 +187,3 @@ const auth_token = (req, res,next) => {
 };
 
 export default auth_token;
-
-export const removeUser = async (req, res) => {
-    try {
-        if(isAdmin(req)){
-            const user = await Users.findAll({
-                where: {
-                    user_id: req.params.user_id,
-            }
-            })
-            user[0].destroy();
-            if(user[0].role == 'Student') {
-                Student_Acads.destroy({
-                    where: {
-                        user_id: req.params.user_id,
-                    }
-                });
-            }
-            res.status(200).json({
-                    message: "User Removed!",
-                });
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
-    }  catch (error) {
-    res.json({ message: error.message });
-  }
-};
-
-export const removeCourse = async (req, res) => {
-    try {
-        if(isAdmin(req)){
-            Courses.destroy({
-                where: {
-                    course_id: req.params.course_id,
-            },
-            })
-            res.status(200).json({
-                    message: "Course Removed",
-                });
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
-    }  catch (error) {
-    res.json({ message: error.message  });
-  }
-};
-
-export const getGrade = async (req, res) => {
-    try {
-        if(isAdmin(req) || isProfessor(req) || getUserId(req) == req.params.user_id) {
-            const student = await Student_Acads.findAll({
-                where: {
-                    user_id: req.params.user_id,
-                },
-            });
-            res.status(200).json(student);
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
-    } catch (error) {
-    res.json({ message: error.message  });
-  }
-};
-
-export const getCourseRating = async (req, res) => {
-    try {
-        const course = await Courses.findAll({
-            where: {
-              course_id: req.params.course_id,
-            }
-        });
-        res.status(200).json(course[0]);
-    }   catch (error) {
-    res.json({ message: error.message  });
-  }
-};
-
-export const assignGrade = async (req, res) => {
-    try {
-        if(isProfessor(req)) {
-            console.log(JSON.stringify(req.body));
-            await Student_Acads.update({
-                    grade: req.body.grade,
-            },
-            {
-                where: {
-                    user_id: req.body.user_id,
-                    course_id: req.body.course_id,
-                },
-            });
-
-            res.status(200).json({
-                message: "Course Graded!",
-            });
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
-    }  catch (error) {
-        res.json({ message: error.message  });
-    }
-};
-
-export const rateCourse = async (req, res) => {
-    try {
-        if(isStudent(req)) {
-            console.log(JSON.stringify(req.body));
-            await Student_Acads.update({
-                course_rating: req.body.course_rating,
-            },
-            {
-                where: {
-                    course_id: req.body.course_id,
-                    user_id: req.body.user_id,
-                },
-            });
-            res.status(200).json({
-                message: "Course Rated!",
-            });
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
-    }  catch (error) {
-    res.json({ message: error.message  });
-  }
-};
-
-export const registerForCourse = async (req, res) => {
-    try {
-        if(isStudent(req)){
-            const course = await Student_Acads.findAll({
-                where: {
-                    user_id: req.body.user_id,
-                    course_id: req.body.course_id,
-                },
-            });
-            if(!course.length){
-                await Student_Acads.create(req.body);
-                res.status(200).json({
-                message: "Course Registered",
-                });
-            }
-            else {
-                res.status(200).json({
-                message: "Course Already Registered",
-                });
-            }
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
-    }   catch (error) {
-    res.json({ message: error.message  });
-  }
-};
-
-export const unregisterCourse = async (req, res) => {
-    try {
-        if(isStudent(req) || isAdmin(req)) {
-            const course = await Student_Acads.findAll({
-                where: {
-                    user_id: req.body.user_id,
-                    course_id: req.body.course_id,
-                },
-            });
-            console.log(course[0].grade);
-            console.log(course[0]);
-            if(course.length == 0){
-                res.status(200).json({
-                    message: "Course not registered!"
-                });
-            }
-            else if(course[0].grade == null){
-                Student_Acads.destroy({
-                    where: {
-                        course_id: req.body.course_id,
-                        user_id: req.body.user_id,
-                    },
-                    })
-                res.status(200).json({
-                    message: "Course Unregistered!"
-                });
-            }
-            else {
-                res.status(200).json({
-                    message: "Course Already Graded, Cannot Unregister!",
-                });
-            }   
-        }
-        else {
-            res.status(200).json("Unauthorized Access!!");
-        }
-    }  catch (error) {
-        res.json({ message: error.message  });
-    }
-};
-
